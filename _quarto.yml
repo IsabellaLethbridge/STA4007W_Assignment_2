@@ -2,7 +2,7 @@ project:
   type: book
   render:
   - index.qmd
-  output-dir: _site
+  output-dir: docs
 book:
   title: Statistical Computing - Assignment 2
   sidebar:
