@@ -1,0 +1,25 @@
+project:
+  type: book
+  render:
+  - index.qmd
+  output-dir: _site
+book:
+  title: Statistical Computing - Assignment 2
+  sidebar:
+    border: true
+    background: light
+    position: right
+  navbar:
+    search: true
+    background: light
+  chapters:
+  - index.qmd
+
+number-sections: false
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: left

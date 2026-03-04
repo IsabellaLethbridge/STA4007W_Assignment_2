@@ -1,0 +1,158 @@
+---
+title: "Statistical Computing: Assignment 2"
+format: html
+warning: false
+author: "Isabella Lethbridge"
+---
+
+## Setup
+
+```{r}
+#load required packages
+library(foreach)
+library(doParallel)
+library(iterators)
+library(parallel)
+library(MASS)
+library(knitr)
+```
+
+## Question 1
+
+```{r}
+#Function to compute mean and variance of sample from exponential distribution 
+fx1 <- function(n){
+  samp <- rexp(n, 1)
+  avg1 <- mean(samp)
+  var1 <- var(samp)
+  c(avg1, var1)
+}
+
+#Parallelisation of above function 
+c1 <- makeCluster(3)
+registerDoParallel(c1)
+
+result <- foreach(i = 1:100, .combine = rbind) %dopar% {
+  fx1(1000)
+}
+
+stopCluster(c1)
+
+#Renames columns 
+colnames(result) <- c("Mean", "Variance")
+kable(result,
+      caption = "Mean and Variance of Random Samples Generated from an Exponential Distribution (mean = 1)")
+```
+
+## Question 2
+
+```{r}
+gal <- galaxies #data
+n <- length(gal) #number of observations for boostrap sample
+B <- 1000 #number of bootstrap samples 
+
+#Function to bootstrap median for gal 
+fx2 <- function(n, gal){
+  bs_samp <- sample(gal, n, replace = T)
+  bs_med <- median(bs_samp)
+}
+
+#set clusters for parallelisation
+c2 <- makeCluster(3)
+registerDoParallel(c2)
+
+#Determine processing time of parallelisation
+system.time({
+  result <- foreach(i = 1:B, .combine = rbind) %dopar% {
+  fx2(n, gal)
+  }
+})
+
+stopCluster(c2)
+
+#Initialize vector to store bs medians 
+tboot <- numeric(B)
+
+#Determine processing time of serial process 
+system.time({
+  for (i in 1:B){
+  tboot[i] <- median(sample(gal, n, replace = T))
+}
+})
+
+
+```
+
+From the above, we can see that the processing time of serial processing is less than that of the parallel processing. When each iteration's run time is small relative to the amount of data that needs to be loaded and returned, the overhead data transfer for parallel processing results in a longer processing time when using parallel computing. This is the case for the above question. The efficiency of parallel processing is only present when each chunk is large relative to the overheads of data transfer.
+
+## Question 3
+
+```{r}
+#Parallelisation 
+B <- 2000
+nsims <- 2000
+alpha = 0.05
+
+c3 <- makeCluster(3)
+registerDoParallel(c3)
+
+samp <- rexp(50,1)
+samp_mean <- mean(samp)
+
+coverage <- foreach(i = 1:nsims, .combine = c) %dopar% {
+  new_samp <- rexp(50, 1/samp_mean)
+  bs_samp <- replicate(B, mean(sample(new_samp, replace = T)))
+  ci <- quantile(bs_samp, c(alpha/2, 1 - alpha/2))
+  return((samp_mean >= ci[1]) && (samp_mean <= ci[2]))
+}
+
+stopCluster(c3)
+
+mean_cov <- mean(coverage)
+```
+
+The Estimated Coverage is `r mean_cov`.
+
+## Question 4
+
+```{r}
+set.seed(1234)
+largest <- foreach(x = irnorm(5,count = 3), .combine = c) %do% {
+  max(x)
+}
+
+kable(largest,
+      col.names = "Maximum",
+      caption = "Largest values from 3 vectors of normally distributed random numbers")
+```
+
+## Question 5
+
+```{r}
+#foreach 
+system.time({
+  foreach(x = irnorm(5, count = 3), .combine = c) %do% {
+  print(max(x))}
+})
+```
+
+```{r}
+#replicate 
+system.time({
+  print(replicate(3, max(rnorm(5))))
+})
+```
+
+```{r}
+#parLapply
+c4 <- makeCluster(3)
+registerDoParallel(c4)
+
+system.time({
+  result <- parLapply(c4, 1:3, function(i) max(rnorm(5)))
+  print(result)
+})
+stopCluster(c4)
+```
+
+As seen above the run time of all of the above methods is very fast. This is because the calculations are trivial. We would expect to see a difference if large enough numbers were used. The overheads of parallel processing usually take some time. In this example they aren't shown due to the actual calculation being so fast. Parallel computing is beneficial for larger problems when improvement in running time outweighs the time taken for overheads. 
